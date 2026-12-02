@@ -698,16 +698,25 @@ footer .logo img { height: 40px; }
    title carries the arrow instead, and the border answers the hover. */
 .report-card-body h3::after { content: " →"; color: var(--gold); }
 
-/* Shorter pieces: one finding each, so a flat list and no card furniture. */
-.posts { display: flex; flex-direction: column; gap: 12px; }
+/* Shorter pieces: one finding each, as rows in a single box. Every other row is shaded so the
+   eye can track a row across; the source and date sit in a left column so the list scans by date. */
+.posts { display: flex; flex-direction: column; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
 .post {
-  display: block; border: 1px solid var(--rule); border-radius: 10px; padding: 20px 22px;
-  text-decoration: none; color: inherit; transition: border-color 0.2s;
+  display: grid; grid-template-columns: 170px minmax(0, 1fr); column-gap: 28px; padding: 20px 24px;
+  text-decoration: none; color: inherit; background: var(--white); transition: box-shadow 0.2s;
 }
-.post:hover { border-color: var(--gold); }
-.post-meta { font-family: var(--mono); font-size: 11px; color: var(--ink-4); margin-bottom: 7px; }
-.post h3 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
-.post p { font-size: 14px; line-height: 1.7; color: var(--ink-3); margin-top: 8px; max-width: 78ch; }
+.post:nth-child(even) { background: var(--surface); }
+.post + .post { border-top: 1px solid var(--rule); }
+.post:hover { box-shadow: inset 3px 0 0 var(--gold); }
+.post .post-meta { grid-column: 1; grid-row: 1 / span 2; margin-top: 0; font-family: var(--mono); font-size: 11px; line-height: 1.6; color: var(--ink-4); padding-top: 3px; }
+.post-date { display: block; font-family: var(--font); font-size: 13px; font-weight: 600; color: var(--ink-2); margin-bottom: 2px; }
+.post h3 { grid-column: 2; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.post p { grid-column: 2; font-size: 14px; line-height: 1.7; color: var(--ink-3); margin-top: 8px; max-width: 78ch; }
+@media (max-width: 700px) {
+  .post { grid-template-columns: minmax(0, 1fr); padding: 18px; }
+  .post .post-meta { grid-column: 1; grid-row: auto; padding-top: 0; margin-bottom: 7px; }
+  .post h3, .post p { grid-column: 1; }
+}
 
 /* The ask, dashed because it is not itself a thing to read. */
 .report-ask { border: 1px dashed var(--rule); border-radius: 12px; padding: 26px; margin-top: 16px; }
