@@ -708,6 +708,9 @@ footer .logo img { height: 40px; }
 .post-meta { font-family: var(--mono); font-size: 11px; color: var(--ink-4); margin-bottom: 7px; }
 .post h3 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
 .post p { font-size: 14px; line-height: 1.7; color: var(--ink-3); margin-top: 8px; max-width: 78ch; }
+/* A post's carousel, shown as a strip that scrolls sideways inside the card. */
+.post-slides { display: flex; gap: 10px; overflow-x: auto; margin-top: 14px; padding-bottom: 6px; scroll-snap-type: x proximity; }
+.post-slides img { flex: none; height: 220px; width: auto; border: 1px solid var(--rule); border-radius: 6px; scroll-snap-align: start; background: #fff; }
 
 /* The ask, dashed because it is not itself a thing to read. */
 .report-ask { border: 1px dashed var(--rule); border-radius: 12px; padding: 26px; margin-top: 16px; }
