@@ -416,6 +416,7 @@ function dossier(id){
  el.innerHTML = `<h3>${esc(n.name)}</h3>
   <p class="sub">${esc(n.name_local||'')} ${n.tickers && n.tickers.length ? '· ' + esc(n.tickers.join(', ')) : ''} · ${esc(CTRY[n.country]||n.country)} · ${esc(layerName[layerOf(n)] || '')}</p>
   ${lists ? `<h4>Entries on the US Consolidated Screening List</h4>${lists}<p class="note">Entries as the US government lists them, matched to this company by name and checked by hand${n.screened ? ' (' + esc(n.screened) + ')' : ''}.</p>` : ''}
+  ${rels.length ? `<p><button class="chip walk" data-walk="${esc(id)}">Walk through ${esc(short(n))} →</button></p>` : ''}
   ${rels.length ? `<h4>Ownership and supply links</h4><ul>${rels.map(relTxt).join('')}</ul>` : ''}
   ${n.facts.length ? `<h4>From the sources</h4><ul>${n.facts.map(f => `<li>${badge(f.type, f.past)}${esc(f.text)} <span class="note">(${esc(f.as_of)})</span> ${srcs(f.sources)}</li>`).join('')}</ul>` : ''}
   <p class="note">Sources last read ${esc(n.last_reviewed)}.</p>
@@ -431,6 +432,7 @@ function dossier(id){
   </div>`;
 }
 document.getElementById('dossier').addEventListener('click', ev => {
+ const w = ev.target.closest('[data-walk]'); if (w) { startStory(autoStory(w.dataset.walk)); return; }
  const b = ev.target.closest('[data-go]'); if (!b) return;
  const id = b.dataset.go;
  if ((byId[id].segments||[]).includes(seg.id)) focus(id); else jump(id);
@@ -537,6 +539,32 @@ function storyScreen(on){
 }
 window.addEventListener('resize', () => { if (story) document.body.style.setProperty('--sbh', sbar.offsetHeight + 'px'); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && story) endStory(); });
+// A walkthrough made on the fly for any company. It adds no sentences of its own: each step is the
+// link line the map already shows (verb, company, the link's own detail, source type), so it says
+// nothing the map does not. Order: China sites it owns and their co-owners, its owners, Chinese
+// suppliers, other suppliers, customers. Companies from other tabs stay as steps but the graph
+// stays centred here, so the walk never jumps tabs.
+const STEP_CAP = 15;
+function autoStory(id){
+ const n = byId[id], here = new Set(segNodes.map(x => x.id)), cn = o => o.country === 'CN' || /^cn_|plant_in_cn/.test(o.role || '');
+ const line = (e, from) => { const other = e.source === from ? e.target : e.source;
+  const verb = e.type === 'owns' ? (e.source === from ? 'owns' : 'is owned by') : (e.source === from ? 'supplies' : 'is supplied by');
+  return { node: here.has(other) ? other : id, text: `${short(byId[from])} ${verb} ${byId[other].name}. ${e.detail || ''} (${TYPE[e.stype] || ''}${e.past ? ', past link' : ''})` }; };
+ const E = KB.edges.filter(e => e.source === id || e.target === id), steps = [];
+ const owned = E.filter(e => e.type === 'owns' && e.source === id).sort((a, b) => cn(byId[b.target]) - cn(byId[a.target]));
+ owned.forEach(e => { steps.push(line(e, id));
+  KB.edges.filter(x => x.type === 'owns' && x.target === e.target && x.source !== id).forEach(x => steps.push(line(x, x.target))); });
+ E.filter(e => e.type === 'owns' && e.target === id).forEach(e => steps.push(line(e, id)));
+ const sup = E.filter(e => e.type !== 'owns' && e.target === id);
+ sup.filter(e => cn(byId[e.source])).forEach(e => steps.push(line(e, id)));
+ sup.filter(e => !cn(byId[e.source])).forEach(e => steps.push(line(e, id)));
+ E.filter(e => e.type !== 'owns' && e.source === id).forEach(e => steps.push(line(e, id)));
+ const more = steps.length - STEP_CAP, list = steps.slice(0, STEP_CAP);
+ list.unshift({ node: id, text: `Start with ${n.name}. Each step is one link shown on this map. Close the walkthrough to see each source.` });
+ if (more > 0) list.push({ node: id, text: `${more} more links for ${short(n)} are on the map. Close the walkthrough to see them all with their sources.` });
+ return { title: `Walk through ${short(n)}`, tab: seg.id, steps: list };
+}
+function startStory(s){ story = s; si = 0; showStep(); }
 function endStory(){ story = null; sbar.hidden = true; sbar.innerHTML = ''; storyScreen(false); document.getElementById('tabs').scrollIntoView({block:'start'}); }
 sbar.addEventListener('click', ev => {
  const id = (ev.target.closest('button') || {}).id;
