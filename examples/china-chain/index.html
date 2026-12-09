@@ -205,13 +205,18 @@ const cy = cytoscape({
 });
 /* Labels and dots keep a fixed ON-SCREEN size at any zoom (zooming spreads a crowded graph out
    instead of blowing labels up). Full screen uses a larger fixed size, or the bigger window just
-   adds empty space around the same small marks. */
+   adds empty space around the same small marks. Sizes are style FUNCTIONS re-read on zoom; adding
+   style rules on every zoom event (the first version) grew the stylesheet without limit. */
 let K = 1;
-const rescale = () => {
- const z = cy.zoom();
- cy.style().selector('node').style({'font-size':13*K/z, 'text-max-width':110*K/z, width:20*K/z, height:20*K/z, 'text-outline-width':3*K/z, 'text-margin-y':5*K/z})
-  .selector('edge').style({width:2*K/z, 'arrow-scale':1.1*K}).update();
-};
+const Z = () => cy.zoom();
+cy.style().selector('node').style({'font-size': () => 13*K/Z(), width: () => 20*K/Z(), height: () => 20*K/Z(), 'text-outline-width': () => 3*K/Z(), 'text-max-width': () => 110*K/Z(), 'text-margin-y': () => 5*K/Z()})
+ // Chain view: labels BESIDE the dot (suppliers' on the left, customers' on the right), so a
+ // column of names stacks one or two lines per company instead of three or four.
+ .selector('edge').style({width: () => 2*K/Z(), 'arrow-scale': () => 1.1*K})
+ .selector('node.lab-l').style({'text-halign':'left', 'text-valign':'center', 'text-max-width': () => 190*K/Z(), 'text-margin-x': () => -9*K/Z(), 'text-margin-y':0})
+ .selector('node.lab-r').style({'text-halign':'right', 'text-valign':'center', 'text-max-width': () => 190*K/Z(), 'text-margin-x': () => 9*K/Z(), 'text-margin-y':0})
+ .update();
+const rescale = () => cy.style().update();
 cy.on('zoom', rescale);
 const layerOf = n => (n.segment_layers || {})[seg.id] || n.layer;
 /* Whole-tab layout. Columns are the chain's layers, spread across the box's actual width; rows
@@ -263,16 +268,33 @@ function chainView(id){
  const down = uniq(E.filter(e => e.source === id && e.type === 'supplies_to').map(e => e.target));
  const cols = [[-2, up2], [-1, up1], [1, down]];
  const show = new Set([id, ...owners, ...subs, ...cols.flatMap(c => c[1])]);
- show.forEach(g => { if (!cy.getElementById(g).length && byId[g]) cy.add({group:'nodes', classes:'ghost', data:{id:g, label: short(byId[g]) + ' ↗ (' + tabName(byId[g]) + ')', role: byId[g].role, flag: listed(byId[g]) ? 1 : 0}}); });
+ // Companies from other tabs: "↗" only. The tab name tripled label length; it is in the hover text.
+ show.forEach(g => { if (!cy.getElementById(g).length && byId[g]) cy.add({group:'nodes', classes:'ghost', data:{id:g, label: short(byId[g]) + ' ↗', role: byId[g].role, flag: listed(byId[g]) ? 1 : 0}}); });
  E.forEach((e, i) => { if (show.has(e.source) && show.has(e.target) && !cy.edges(`[source = "${e.source}"][target = "${e.target}"][type = "${e.type}"]`).length)
   cy.add({group:'edges', classes:'ghost', data:{id:'g'+i, source:e.source, target:e.target, type:e.type, stype:e.stype, past:e.past?1:0}}); });
  cy.nodes().forEach(n => { if (!show.has(n.id())) n.addClass('off'); });
- const pos = {};
- cols.forEach(([c, ids]) => ids.filter(x => cy.getElementById(x).length).forEach((x, i, a) => { pos[x] = {x: c * 300, y: (i - (a.length - 1) / 2) * 95}; }));
+ /* Layout in SCREEN-sized units (the view is then fitted at about 1:1). A column longer than the
+    box holds is split into several side by side, moving outward, so rows stay ~46px apart on
+    screen instead of the whole chain shrinking until labels pile up (SMIC has ~15 suppliers). */
+ const pos = {}, H = Math.max(300, cyBox.clientHeight), ROW = 46 * K, COLW = 310 * K;
+ const cap = Math.max(4, Math.floor((H - 140 * K) / ROW));
+ cy.nodes().removeClass('lab-l lab-r');
+ let leftEdge = COLW * 0.4;   // first left column lands at -0.6 COLW, mirroring the right side
+ const place = (ids, side) => {
+  ids = ids.filter(x => cy.getElementById(x).length);
+  const sub = Math.ceil(ids.length / cap) || 0, per = Math.ceil(ids.length / Math.max(1, sub));
+  for (let k = 0; k < sub; k++) {
+   const chunk = ids.slice(k * per, (k + 1) * per);
+   const x = side < 0 ? (leftEdge -= COLW) : COLW * (0.6 + k);
+   chunk.forEach((id2, i) => { pos[id2] = {x, y: (i - (chunk.length - 1) / 2) * ROW}; cy.getElementById(id2).addClass(side < 0 ? 'lab-l' : 'lab-r'); });
+  }
+ };
+ place(up1, -1); place(up2, -1); place(down, 1);
  pos[id] = {x: 0, y: 0};
- const row = (ids, y) => ids.filter(x => cy.getElementById(x).length).forEach((x, i, a) => { pos[x] = {x: (i - (a.length - 1) / 2) * 170, y}; });
- const tall = Math.max(1, ...cols.map(c => c[1].length)) * 95 / 2;
- row(owners, -Math.max(170, tall + 90)); row(subs, Math.max(170, tall + 90));
+ const tallest = Math.min(cap, Math.max(1, up1.length, up2.length, down.length));
+ const row = (ids, y) => ids.filter(x => cy.getElementById(x).length).forEach((x, i, a) => { pos[x] = {x: (i - (a.length - 1) / 2) * 180 * K, y}; });
+ const off = Math.max(130 * K, tallest * ROW / 2 + 70 * K);
+ row(owners, -off); row(subs, off);
  cy.layout({name:'preset', positions: n => pos[n.id()] || n.position(), fit:false}).run();
  applyFilt();
 }
@@ -353,7 +375,7 @@ document.getElementById('f-oth').addEventListener('click', ev => { showOther = !
 const zoomBy = f => { cy.zoom({level: cy.zoom() * f, renderedPosition: {x: cyBox.clientWidth / 2, y: cyBox.clientHeight / 2}}); rescale(); };
 document.getElementById('zin').addEventListener('click', () => zoomBy(1.3));
 document.getElementById('zout').addEventListener('click', () => zoomBy(1 / 1.3));
-document.getElementById('fit').addEventListener('click', () => { cy.remove('.ghost'); cy.elements().removeClass('off'); cy.nodes().unselect(); cy.edges().removeClass('e-sup e-cust e-own'); layoutAndFrame(); applyFilt(); document.getElementById('sel').innerHTML = esc(seg.name) + ': ' + segNodes.length + ' companies. Choose one to see its links.'; history.replaceState(null, '', '#' + seg.id); });
+document.getElementById('fit').addEventListener('click', () => { cy.remove('.ghost'); cy.elements().removeClass('off'); cy.nodes().removeClass('lab-l lab-r'); cy.nodes().unselect(); cy.edges().removeClass('e-sup e-cust e-own'); layoutAndFrame(); applyFilt(); document.getElementById('sel').innerHTML = esc(seg.name) + ': ' + segNodes.length + ' companies. Choose one to see its links.'; history.replaceState(null, '', '#' + seg.id); });
 const stage = document.querySelector('.stage'), fullBtn = document.getElementById('full');
 function setFull(on){
  stage.classList.toggle('full', on); document.body.classList.toggle('noscroll', on);
