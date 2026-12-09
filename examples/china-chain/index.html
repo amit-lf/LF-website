@@ -93,11 +93,13 @@ footer{font-size:13px;color:var(--mute)}
 @media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.dossier{max-height:none}}
 /* Full-screen view: the graph and the company panel take the whole window. A fixed overlay, not
    the Fullscreen API, so it also works on iPhone Safari, which has no element fullscreen. */
-.stage.full{position:fixed;inset:0;z-index:50;margin:0;padding:12px;background:var(--bg);grid-template-columns:minmax(0,3fr) minmax(0,1fr);overflow:auto}
+.stage.full{position:fixed;inset:0;z-index:50;margin:0;padding:12px;background:var(--bg);grid-template-columns:minmax(0,1fr);overflow:auto}
 .stage.full .graphbox{height:calc(100vh - 24px)}
 .stage.full #cy{min-height:0}
-.stage.full .dossier{max-height:none;height:calc(100vh - 24px)}
-@media(max-width:900px){.stage.full{grid-template-columns:minmax(0,1fr)}.stage.full .dossier{height:auto}}
+/* Just the map: the company panel, selection bar, legend and every tool but the exit button are
+   hidden; the exit button floats in the top-right corner over the map. */
+.stage.full .dossier,.stage.full .selbar,.stage.full .legend,.stage.full .tools>:not(#full){display:none}
+.stage.full .tools{position:fixed;top:20px;right:20px;z-index:51;padding:0;border:0}
 body.noscroll{overflow:hidden}
 /* Phone: the chain is stacked top to bottom at full label size and the box grows to fit it (height
    set from JS), so the page scrolls instead of the graph shrinking until labels pile up. Pinch and
@@ -354,11 +356,26 @@ function focus(id){
 }
 cy.on('tap', 'node', ev => focus(ev.target.id()));
 const tipEl = document.createElement('div'); tipEl.className = 'tip'; cyBox.appendChild(tipEl);
-const showTip = (ev, html) => { const p = ev.renderedPosition || ev.target.renderedMidpoint(); tipEl.innerHTML = html; tipEl.style.left = (p.x + 12) + 'px'; tipEl.style.top = (p.y + 12) + 'px'; tipEl.style.display = 'block'; };
-cy.on('mouseover', 'node', ev => { const n = byId[ev.target.id()]; showTip(ev, `<b>${esc(n.name)}</b><br>${esc(CTRY[n.country]||n.country)} · ${esc(layerName[layerOf(n)]||'')}<br>Click for sources`); });
-cy.on('mouseover', 'edge', ev => { const d = ev.target.data(), e = KB.edges.find(x => x.source===d.source && x.target===d.target && x.type===d.type) || {};
- showTip(ev, `<b>${esc(short(byId[d.source]))} ${d.type==='owns'?'owns':'supplies'} ${esc(short(byId[d.target]))}</b><br>${esc(e.detail||'')}<br><i>${esc(TYPE[e.stype]||'')}${e.past?' · past':''}</i>`); });
-cy.on('mouseout', 'node, edge', () => { tipEl.style.display = 'none'; });
+// Keep the tip inside the box: on a phone the box is about 350px wide and the tip up to 280px.
+const showTip = (ev, html, at) => { const p = at || ev.renderedPosition || (ev.target.isNode() ? ev.target.renderedPosition() : ev.target.renderedMidpoint());
+ tipEl.innerHTML = html; tipEl.style.display = 'block';
+ tipEl.style.left = Math.max(4, Math.min(p.x + 12, cyBox.clientWidth - tipEl.offsetWidth - 4)) + 'px'; tipEl.style.top = (p.y + 12) + 'px'; };
+const hideTip = () => { tipEl.style.display = 'none'; };
+// Phones have no hover, so the tips below would never show there: a tap shows them instead.
+const noHover = () => matchMedia('(hover: none)').matches;
+const nodeTip = (n, more) => `<b>${esc(n.name)}</b><br>${esc(CTRY[n.country]||n.country)} · ${esc(layerName[layerOf(n)]||'')}<br>${more}`;
+const edgeTip = d => { const e = KB.edges.find(x => x.source===d.source && x.target===d.target && x.type===d.type) || {};
+ return `<b>${esc(short(byId[d.source]))} ${d.type==='owns'?'owns':'supplies'} ${esc(short(byId[d.target]))}</b><br>${esc(e.detail||'')}<br><i>${esc(TYPE[e.stype]||'')}${e.past?' · past':''}</i>`; };
+cy.on('mouseover', 'node', ev => { if (!noHover()) showTip(ev, nodeTip(byId[ev.target.id()], 'Click for sources')); });
+cy.on('mouseover', 'edge', ev => { if (!noHover()) showTip(ev, edgeTip(ev.target.data())); });
+cy.on('mouseout', 'node, edge', () => { if (!noHover()) hideTip(); });
+cy.on('tap', 'edge', ev => { if (noHover()) showTip(ev, edgeTip(ev.target.data())); });
+// A tapped company re-centres the chain first, so the tip waits for the node to settle, then sits on it.
+cy.on('tap', 'node', ev => { if (!noHover()) return; hideTip(); const id = ev.target.id();
+ setTimeout(() => { const n = cy.getElementById(id); if (!n.length) return;
+  showTip(null, nodeTip(byId[id], stage.classList.contains('full') ? 'Exit full screen for sources' : 'Sources are below the map'), n.renderedPosition()); }, 450); });
+cy.on('tap', ev => { if (ev.target === cy) hideTip(); });
+cy.on('viewport', () => { if (noHover()) hideTip(); });
 
 function lk(id){
  const o = byId[id], here = segNodes.some(x => x.id === id);
