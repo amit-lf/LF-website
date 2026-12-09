@@ -42,6 +42,50 @@
 
 <!-- ── Hero ─────────────────────────────────────────────────────────────────────────── -->
 <header class="hero">
+<style>
+ /* Intro video beside the hero. ONE grid for both columns, so the right column lines up with
+    the left at any width: the left column's pieces are rows 1-5 (badge, headline, sub-line,
+    buttons, trace line) and the video block is centred on all five. The video is our own file,
+    not a LinkedIn embed: the embed brings LinkedIn's header, cookies and scripts with it.
+    To change the video: swap assets/video/introducing-semitrical.{mp4,jpg}, the caption, the
+    length label and the two aria-labels. */
+ .hero-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;column-gap:56px;align-items:start}
+ .hero-grid > .hero-left{display:contents}
+ .hero-grid > .hero-left > *{grid-column:1}
+ .hero-grid .hero-badge{justify-self:start}
+ /* Card + caption as one block, centred on the left column's full height (rows 1-5). */
+ .hero-video{grid-column:2;grid-row:1 / 6;align-self:center;justify-self:end;width:280px}
+ .hero-video-cap{margin-top:12px !important}
+ /* Right edge flush with the page margin ("Contact us"): the hero has 48px of inner padding
+    the nav does not, so on desktop the grid steps out by that much. */
+ @media(min-width:901px){.hero-grid{margin-right:-48px}}
+ .vcard{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;text-align:left;font:inherit;color:inherit}
+ .vcard .thumb{display:block;position:relative;aspect-ratio:1/1;border-radius:14px;overflow:hidden;
+   /* A real frame from the video, slightly darkened so the play button reads. */
+   background:linear-gradient(rgba(10,29,52,.12),rgba(10,29,52,.12)),url(assets/video/introducing-semitrical.jpg) center/cover no-repeat;
+   border:1px solid rgba(15,47,82,.25);
+   box-shadow:0 1px 2px rgba(10,30,54,.08),0 12px 32px rgba(10,30,54,.16);transition:transform .2s,box-shadow .2s}
+ .vcard:hover .thumb{transform:translateY(-2px);box-shadow:0 1px 2px rgba(10,30,54,.08),0 18px 40px rgba(10,30,54,.24)}
+ .vcard:focus-visible{outline:none}
+ .vcard:focus-visible .thumb{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--gold)}
+ .vcard .len{position:absolute;right:10px;bottom:10px;padding:2px 7px;border-radius:5px;background:rgba(8,18,32,.78);color:#fff;font:600 12px/1.4 var(--font,inherit);letter-spacing:.02em}
+ .vcard .play{position:absolute;left:50%;top:46%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;
+   background:#fff;display:grid;place-items:center;box-shadow:0 0 0 8px rgba(255,255,255,.14),0 6px 18px rgba(0,0,0,.28);transition:transform .2s}
+ .vcard:hover .play{transform:scale(1.06)}
+ .vcard .play svg{margin-left:4px}
+ .vcap{display:inline;padding:0;border:0;background:none;cursor:pointer;font:inherit;color:inherit;text-align:left}
+ .vcap:hover{color:var(--gold)}
+ .vmodal{position:fixed;inset:0;z-index:100;background:rgba(8,18,32,.72);display:none;place-items:center;padding:20px}
+ .vmodal.open{display:grid}
+ .vmodal .box{width:min(85vh,720px,100%);background:#000;border-radius:12px;overflow:hidden;position:relative}
+ .vmodal video{display:block;width:100%;height:auto;max-height:85vh;background:#000}
+ .vmodal .x{z-index:2;position:absolute;right:8px;top:6px;border:0;background:#fff;font-size:22px;cursor:pointer;line-height:1;padding:4px 8px;border-radius:6px}
+ @media(max-width:900px){.hero-grid{grid-template-columns:minmax(0,1fr)}
+   .hero-video{grid-column:1;grid-row:auto;max-width:360px;margin-top:8px}}
+ @media(prefers-reduced-motion:reduce){.vcard .thumb,.vcard .play{transition:none}}
+</style>
+<div class="hero-grid">
+ <div class="hero-left">
   <span class="hero-badge">SUPPLIER INTELLIGENCE FOR SEMICONDUCTOR PROCUREMENT</span>
   <h1>Visibility into the <span style="color:var(--gold)">chip</span> suppliers you depend on.</h1>
   <p class="hero-sub">
@@ -52,6 +96,27 @@
     <a class="btn-secondary" href="three-suppliers.html">Name your three suppliers</a>
   </div>
   <p class="hero-trace">Every figure traces to a filing. Every quote to a named quarter.</p>
+ </div>
+ <div class="hero-video">
+ <button type="button" class="vcard hero-video-thumb" id="vcard" aria-haspopup="dialog" aria-label="Play: Introducing Semitrical">
+  <span class="thumb">
+   <span class="play"><svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M0 0l18 10L0 20z" fill="#D97706"/></svg></span>
+   <span class="len">0:38</span>
+  </span>
+ </button>
+ <p class="hero-sub hero-video-cap" style="margin:0"><button type="button" class="vcap" id="vcap" tabindex="-1">Introducing Semitrical &rarr;</button></p>
+ </div>
+</div>
+<div class="vmodal" id="vmodal" role="dialog" aria-modal="true" aria-label="Introducing Semitrical">
+ <div class="box"><button class="x" id="vclose" aria-label="Close">&times;</button><div id="vslot"></div></div>
+</div>
+<script>
+(function(){var m=document.getElementById('vmodal'),slot=document.getElementById('vslot');
+ function open(){slot.innerHTML='<video src="assets/video/introducing-semitrical.mp4" poster="assets/video/introducing-semitrical.jpg" controls autoplay playsinline preload="auto"></video>';m.classList.add('open');document.getElementById('vclose').focus();}
+ function close(){m.classList.remove('open');slot.innerHTML='';document.getElementById('vcard').focus();}
+ document.getElementById('vcard').onclick=open;document.getElementById('vcap').onclick=open;document.getElementById('vclose').onclick=close;
+ m.onclick=function(e){if(e.target===m)close();};document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.classList.contains('open'))close();});})();
+</script>
 </header>
 
 <!-- The visibility gap. The quote is a real one from a category manager and it states the problem
