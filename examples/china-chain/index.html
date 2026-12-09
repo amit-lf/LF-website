@@ -203,31 +203,48 @@ const cy = cytoscape({
   {selector:'node:selected', style:{'border-width':6, 'border-color':'#8fd3ff', 'font-weight':700, 'color':'#8fd3ff', 'z-index':10}}
  ]
 });
+/* Labels and dots keep a fixed ON-SCREEN size at any zoom (zooming spreads a crowded graph out
+   instead of blowing labels up). Full screen uses a larger fixed size, or the bigger window just
+   adds empty space around the same small marks. */
+let K = 1;
 const rescale = () => {
  const z = cy.zoom();
- cy.style().selector('node').style({'font-size':13/z, 'text-max-width':100/z, width:20/z, height:20/z, 'text-outline-width':3/z, 'text-margin-y':5/z})
-  .selector('edge').style({width:2/z}).update();
+ cy.style().selector('node').style({'font-size':13*K/z, 'text-max-width':110*K/z, width:20*K/z, height:20*K/z, 'text-outline-width':3*K/z, 'text-margin-y':5*K/z})
+  .selector('edge').style({width:2*K/z, 'arrow-scale':1.1*K}).update();
 };
 cy.on('zoom', rescale);
 const layerOf = n => (n.segment_layers || {})[seg.id] || n.layer;
-function positions(W){
+/* Whole-tab layout. Columns are the chain's layers, spread across the box's actual width; rows
+   keep a minimum gap so fixed-size labels do not collide. A tall column may run past the box:
+   the view then starts at the top and you drag, rather than shrinking every label to unreadable. */
+function positions(W, H){
  const vertical = W < 600, pos = {};
- let y0 = 0;
- seg.layers.forEach((l, li) => {
-  const ns = segNodes.filter(n => layerOf(n) === l.id);
-  if (vertical) { ns.forEach((n, i) => { pos[n.id] = {x: (i % 3) * 210, y: y0 + Math.floor(i / 3) * 140}; }); y0 += Math.max(1, Math.ceil(ns.length / 3)) * 140 + 70; }
-  else ns.forEach((n, i) => { pos[n.id] = {x: li * 240, y: (i - (ns.length - 1) / 2) * 125}; });
- });
+ const cols = seg.layers.map(l => segNodes.filter(n => layerOf(n) === l.id)).filter(ns => ns.length);
+ if (vertical) {
+  let y0 = 0;
+  cols.forEach(ns => { ns.forEach((n, i) => { pos[n.id] = {x: (i % 3) * 210, y: y0 + Math.floor(i / 3) * 140}; }); y0 += Math.ceil(ns.length / 3) * 140 + 70; });
+  return pos;
+ }
+ const tallest = Math.max(...cols.map(ns => ns.length));
+ const colGap = Math.max(150, (W - 200 * K) / Math.max(1, cols.length - 1));
+ // Row gap in model units, chosen so that ON SCREEN (after the width fit below) rows are at
+ // least 80px apart and the tallest column uses the box's height.
+ const zEst = Math.min(1.2, W / ((cols.length - 1) * colGap + 180 * K));
+ const rowGap = Math.max(80 * K, Math.min(140 * K, (H - 120) / tallest)) / zEst;
+ cols.forEach((ns, ci) => ns.forEach((n, i) => { pos[n.id] = {x: ci * colGap, y: (i - (ns.length - 1) / 2) * rowGap}; }));
  return pos;
 }
 let lastVertical = null;
 function layoutAndFrame(){
  const W = cyBox.clientWidth, H = cyBox.clientHeight;
  lastVertical = W < 600;
- cy.layout({name:'preset', positions: positions(W), fit:false}).run();
+ cy.layout({name:'preset', positions: positions(W, H), fit:false}).run();
  const bb = cy.nodes().boundingBox({includeLabels:false});
- const z = Math.min(W / (bb.w + 160), H / (bb.h + 160), 1.2);
- cy.zoom(z); cy.pan({x: W / 2 - (bb.x1 + bb.w / 2) * z, y: H / 2 - (bb.y1 + bb.h / 2) * z});
+ // Fit the WIDTH (every column visible); let the height run over and drag down for the rest.
+ const z = Math.min(W / (bb.w + 180 * K), 1.2);
+ cy.zoom(z);
+ const tooTall = (bb.h + 160 * K) * z > H;
+ cy.pan({x: W / 2 - (bb.x1 + bb.w / 2) * z, y: tooTall ? 70 * K - bb.y1 * z : H / 2 - (bb.y1 + bb.h / 2) * z});
  rescale();
 }
 new ResizeObserver(() => { cy.resize(); if ((cyBox.clientWidth < 600) !== lastVertical) layoutAndFrame(); }).observe(cyBox);
@@ -340,8 +357,13 @@ document.getElementById('fit').addEventListener('click', () => { cy.remove('.gho
 const stage = document.querySelector('.stage'), fullBtn = document.getElementById('full');
 function setFull(on){
  stage.classList.toggle('full', on); document.body.classList.toggle('noscroll', on);
+ K = on ? 1.45 : 1;
  fullBtn.setAttribute('aria-pressed', on); fullBtn.textContent = on ? 'Exit full screen (Esc)' : 'Full screen';
- requestAnimationFrame(() => { cy.resize(); const vis = cy.nodes().not('.off'); cy.fit(vis.length ? vis : cy.nodes(), 50); rescale(); });
+ // Stop any running zoom animation first (the page opens with one), or it finishes after this
+ // re-fit and puts the graph back where it was in the smaller box.
+ setTimeout(() => { cy.stop(true, true); cy.resize();
+  if (!cy.nodes(':selected').length) { layoutAndFrame(); applyFilt(); return; }   // whole tab: re-lay out for the new size
+  const vis = cy.nodes().not('.off'); cy.fit(vis.length ? vis : cy.nodes(), 60); rescale(); }, 60);
 }
 fullBtn.addEventListener('click', () => setFull(!stage.classList.contains('full')));
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && stage.classList.contains('full')) setFull(false); });
