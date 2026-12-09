@@ -920,3 +920,11 @@ footer .logo img { height: 40px; }
 }
 .three-letter { border: 1px dashed var(--rule); border-radius: 10px; padding: 20px; margin-top: 22px; }
 .three-letter p { font-size: 13px; line-height: 1.65; color: var(--ink-3); margin-bottom: 12px; max-width: 64ch; }
+
+/* Home: China-links example (#china-chain). The screenshot is the link: a visitor clicks the
+   picture before the button, and t.js counts either click by its text/alt. */
+.cc-shot { display: block; margin: 24px 0 18px; border-radius: 10px; overflow: hidden; border: 1px solid #1f4470; box-shadow: 0 6px 24px #0f111722; }
+.cc-shot img { display: block; width: 100%; height: auto; }
+.cc-shot:hover { box-shadow: 0 8px 30px #0f111744; }
+.cc-actions { justify-content: flex-start; align-items: center; gap: 16px; flex-wrap: wrap; }
+.cc-note { font-size: 13px; color: var(--ink-4); }
