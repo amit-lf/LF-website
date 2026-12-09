@@ -128,7 +128,7 @@ body.noscroll{overflow:hidden}
      <button class="chip" id="f-oth" aria-pressed="true">Show links from other published sources</button>
      <button class="chip" id="zin" aria-label="Zoom in">Zoom +</button>
      <button class="chip" id="zout" aria-label="Zoom out">Zoom −</button>
-     <button class="chip" id="fit">Show whole tab</button>
+     <button class="chip" id="fit">Show all companies</button>
      <button class="chip" id="full" aria-pressed="false">Full screen</button>
     </div>
     <div class="legend">
@@ -367,6 +367,7 @@ function render(){
   segNodes = KB.nodes.filter(n => (n.segments||[]).includes(seg.id));
   const ids = new Set(segNodes.map(n => n.id));
   segEdges = KB.edges.filter(e => ids.has(e.source) && ids.has(e.target));
+  document.getElementById('fit').textContent = `Show all ${segNodes.length} companies`;
   cy.elements().remove();
   cy.add([
    ...segNodes.map(n => ({data:{id:n.id, label:short(n), role:n.role, flag: listed(n) ? 1 : 0}})),
