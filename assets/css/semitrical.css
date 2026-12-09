@@ -923,8 +923,10 @@ footer .logo img { height: 40px; }
 
 /* Home: China-links example (#china-chain). The screenshot is the link: a visitor clicks the
    picture before the button, and t.js counts either click by its text/alt. */
-.cc-shot { display: block; margin: 24px 0 18px; border-radius: 10px; overflow: hidden; border: 1px solid #1f4470; box-shadow: 0 6px 24px #0f111722; }
+.cc-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+@media (max-width: 820px) { .cc-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
+.cc-shot { display: block; max-width: 360px; justify-self: end; border-radius: 10px; overflow: hidden; border: 1px solid #1f4470; box-shadow: 0 4px 16px #0f111718; }
 .cc-shot img { display: block; width: 100%; height: auto; }
 .cc-shot:hover { box-shadow: 0 8px 30px #0f111744; }
-.cc-actions { justify-content: flex-start; align-items: center; gap: 16px; flex-wrap: wrap; }
+.cc-actions { margin-top: 20px; justify-content: flex-start; align-items: center; gap: 16px; flex-wrap: wrap; }
 .cc-note { font-size: 13px; color: var(--ink-4); }
