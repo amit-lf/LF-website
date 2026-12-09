@@ -938,6 +938,3 @@ footer .logo img { height: 40px; }
 .cc-card-foot:hover { text-decoration: underline !important; }
 .cc-actions { margin-top: 20px; justify-content: flex-start; align-items: center; gap: 16px; flex-wrap: wrap; }
 .cc-note { font-size: 13px; color: var(--ink-4); }
-/* "Map" without "the", and never "exposure": the set is partial and the word implies a risk
-   judgment we do not make (Amit, 2026-12-08). */
-.cc-kicker { font-size: 22px; font-weight: 700; color: var(--gold); margin: 0 0 8px; letter-spacing: -0.01em; }
