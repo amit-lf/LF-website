@@ -179,6 +179,26 @@ body.story .stage{position:fixed;left:0;right:0;bottom:0;top:var(--sbh,140px);z-
 body.story .graphbox{height:100%;border-radius:0 0 10px 10px}
 body.story #cy{min-height:0}
 body.story .dossier,body.story .selbar,body.story .tools,body.story .legend{display:none}
+/* The step text sits in a card to the RIGHT of the graph, not above it: the eye reads the step and
+   the company it is about side by side, and the top bar shrinks to title + buttons. The graph
+   column is narrowed rather than overlaid, so a re-fit never hides a company under the card. */
+.stepcard{display:none}
+body.story .stage{grid-template-columns:minmax(0,1fr) 360px;column-gap:14px;padding:14px 12px 12px}
+body.story .graphbox{grid-column:1;grid-row:1;border-radius:10px}
+body.story .stepcard{display:block;grid-column:2;grid-row:1;align-self:start;max-height:100%;overflow:auto;background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:10px;padding:20px 22px}
+.stepcard .sc-n{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:600}
+.stepcard .sc-co{display:block;margin:8px 0 12px;font-size:15px;color:var(--sky);font-weight:600}
+.stepcard p{margin:0;font-size:18px;line-height:1.55}
+.stepcard .sc-dots{display:flex;gap:5px;margin-top:18px}
+.stepcard .sc-dots i{flex:1;height:3px;border-radius:2px;background:var(--line)}
+.stepcard .sc-dots i.on{background:var(--gold)}
+body.story .storybar .sb-h{align-items:center}
+@media(max-width:760px){
+ body.story .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);row-gap:10px}
+ body.story .stepcard{grid-column:1;grid-row:1;max-height:38vh;padding:14px 16px}
+ body.story .graphbox{grid-row:2;overflow:auto;display:block}
+ .stepcard p{font-size:16px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -207,6 +227,7 @@ body.story .dossier,body.story .selbar,body.story .tools,body.story .legend{disp
   <nav class="tabs" id="tabs" aria-label="Parts of the supply chain"></nav>
   <div class="storybar" id="storybar" role="region" aria-live="polite" aria-label="Walkthrough" hidden></div>
   <div class="stage">
+   <aside class="stepcard" id="stepcard" aria-live="polite" hidden></aside>
    <div class="graphbox">
     <div class="selbar" id="sel">Choose a company, or search for one.</div>
     <div class="tools">
@@ -445,7 +466,12 @@ function focus(id){
  const n = cy.getElementById(id);
  n.connectedEdges().forEach(e => { const d = e.data(); e.addClass(d.type === 'owns' ? 'e-own' : (d.target === id ? 'e-sup' : 'e-cust')); });
  cy.nodes().unselect(); n.select(); document.getElementById('pick').value = id; storyRow(id);
- if (narrow()) frameNarrow(cy.nodes().not('.off'));
+ if (narrow()) {
+  frameNarrow(cy.nodes().not('.off'));
+  // On a phone the chain is drawn full height and the box scrolls (panning is off). In a walkthrough
+  // the box is short, so scroll it to put this step's company in the middle rather than the top.
+  if (story) { const gb = cyBox.closest('.graphbox'); gb.scrollTop = Math.max(0, cyBox.offsetTop + n.renderedPosition().y - gb.clientHeight / 2); }
+ }
  else cy.animate({fit:{eles:cy.nodes().not('.off'), padding:60}}, {duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 400, complete: rescale});
  const how = narrow() ? 'Top to bottom: suppliers’ suppliers → suppliers → owners → this company → subsidiaries → customers.'
   : 'Left to right: suppliers’ suppliers → suppliers → this company → customers. Owners above, subsidiaries below.';
@@ -612,11 +638,14 @@ const facts = KB.nodes.reduce((a,n) => a + n.facts.length, 0);
 document.getElementById('foot').textContent = `Built ${KB.built}: ${KB.nodes.length} companies, ${KB.edges.length} links, ${facts} sourced statements. List entries come from the US Consolidated Screening List (Entity List, OFAC and others).`;
 // Stories: each step moves the map to one company; the panel on the right then shows that
 // company's sourced lines. The step text is checked at build (numbers must be in the data).
-const STORIES = KB.stories || [], sbar = document.getElementById('storybar');
+const STORIES = KB.stories || [], sbar = document.getElementById('storybar'), scard = document.getElementById('stepcard');
 let story = null, si = 0;
 function showStep(){
  const s = story.steps[si], last = si === story.steps.length - 1;
- sbar.innerHTML = `<div class="sb-h"><b>${esc(story.title)}</b><span class="note">Step ${si + 1} of ${story.steps.length}</span></div><p>${esc(s.text)}</p><div class="sb-b"><button class="chip" id="sb-prev"${si ? '' : ' disabled'}>Back</button><button class="chip go" id="sb-next">${last ? 'Done' : 'Next'}</button><button class="chip" id="sb-x" title="Esc">Close and see sources</button></div>`;
+ const n = byId[s.node];
+ scard.innerHTML = `<div class="sc-n">Step ${si + 1} of ${story.steps.length}</div>${n ? `<span class="sc-co">${esc(short(n))}</span>` : ''}<p>${esc(s.text)}</p><div class="sc-dots" aria-hidden="true">${story.steps.map((_, k) => `<i${k <= si ? ' class="on"' : ''}></i>`).join('')}</div>`;
+ scard.hidden = false;
+ sbar.innerHTML = `<div class="sb-h"><b>${esc(story.title)}</b><div class="sb-b"><button class="chip" id="sb-prev"${si ? '' : ' disabled'}>Back</button><button class="chip go" id="sb-next">${last ? 'Done' : 'Next'}</button><button class="chip" id="sb-x" title="Esc">Close and see sources</button></div></div>`;
  sbar.hidden = false; storyScreen(true);
  const h = story.tab + '/' + s.node;
  if (location.hash.slice(1) !== h) location.hash = h; else focus(s.node);
@@ -631,7 +660,7 @@ function storyScreen(on){
 window.addEventListener('resize', () => { if (story) document.body.style.setProperty('--sbh', sbar.offsetHeight + 'px'); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && story) endStory(); });
 function startStory(s){ story = s; si = 0; showStep(); }
-function endStory(){ story = null; sbar.hidden = true; sbar.innerHTML = ''; storyScreen(false); document.getElementById('tabs').scrollIntoView({block:'start'}); }
+function endStory(){ story = null; sbar.hidden = true; sbar.innerHTML = ''; scard.hidden = true; scard.innerHTML = ''; storyScreen(false); document.getElementById('tabs').scrollIntoView({block:'start'}); }
 sbar.addEventListener('click', ev => {
  const id = (ev.target.closest('button') || {}).id;
  if (id === 'sb-prev' && si) { si--; showStep(); }
