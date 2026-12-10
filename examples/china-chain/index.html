@@ -558,7 +558,7 @@ function render(){
    const bar = s.peers ? `<div class="bar">${s.peers.map(p => `<span class="${p.cn ? '' : 'peer'}" style="width:${+p.share}%" title="${esc(p.name)} ${esc(p.share)}%"></span>`).join('')}</div>` : '';
    return `<div class="sh"><div class="lbl"><span>${esc(s.label)}</span><b>${esc(s.value)}</b></div>${bar}<div class="note">${esc(s.note)} ${srcs(s.sources)}</div></div>`;
   }).join('') : '<p class="note">No published share figures in this tab yet.</p>';
-  document.getElementById('pick').innerHTML = '<option value="">Choose a company…</option>' + seg.layers.map(l => { const ns = segNodes.filter(n => layerOf(n) === l.id).sort((a,b) => a.name.localeCompare(b.name)); return ns.length ? `<optgroup label="${esc(l.name)}">${ns.map(n => `<option value="${esc(n.id)}">${esc(short(n))}${(KB.stories||[]).some(s => s.tab === seg.id && s.steps.some(x => x.node === n.id)) ? ' · walkthrough' : ''}</option>`).join('')}</optgroup>` : ''; }).join('');
+  document.getElementById('pick').innerHTML = '<option value="">Choose a company…</option>' + seg.layers.map(l => { const ns = segNodes.filter(n => layerOf(n) === l.id).sort((a,b) => a.name.localeCompare(b.name)); return ns.length ? `<optgroup label="${esc(l.name)}">${ns.map(n => `<option value="${esc(n.id)}">${esc(short(n))}${(KB.stories||[]).some(s => s.tab === seg.id && s.steps.some(x => x.node === n.id)) ? ' ʷᵃˡᵏᵗʰʳᵒᵘᵍʰ' : ''}</option>`).join('')}</optgroup>` : ''; }).join('');
  }
  const deg = n => segEdges.filter(e => e.source === n.id || e.target === n.id).length;
  const start = (cid && byId[cid] && (byId[cid].segments||[]).includes(seg.id)) ? cid : (segNodes.filter(n => n.country === 'CN').sort((a,b) => deg(b) - deg(a))[0] || segNodes[0] || {}).id;
