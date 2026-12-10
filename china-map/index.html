@@ -52,6 +52,25 @@ nav.site .nav-toggle{display:none}
  nav.site .nav-links a{padding:12px 2px;font-size:15.5px;border-bottom:1px solid #e2e4ea}
  nav.site .nav-links a:last-child{border-bottom:0}
 }
+/* Header data: one strip of labeled cells under the lede, so date, checks and the disclaimer read
+   as facts about the page rather than three more sentences. Deliberately NOT "live": the map changes
+   when a build is published. The date is the last dated entry in Changes, so it moves only when
+   content did. */
+.meta{display:flex;flex-wrap:wrap;align-items:stretch;margin:4px 0 0;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--bg2) 70%,transparent)}
+.meta>div{padding:10px 18px;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center}
+.meta>div:first-child{border-left:0}
+.meta dt{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin:0 0 3px}
+.meta dd{margin:0;font-size:14px;color:var(--ink);font-weight:500}
+.meta .wide{flex:1 1 280px}
+.meta .wide dd{font-size:13px;font-weight:400;color:var(--mute);line-height:1.45}
+.meta .go{justify-content:center}
+.meta .go a{color:var(--sky);font-size:14px;font-weight:500;white-space:nowrap}
+#upd-d i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3ccf8e;margin-right:7px;vertical-align:1px}
+@media(max-width:640px){
+ .meta>div{flex:1 1 45%;border-left:0;border-top:1px solid var(--line)}
+ .meta>div:nth-child(-n+2){border-top:0}
+ .meta .wide,.meta .go{flex-basis:100%}
+}
 .top{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);background:#081d33}
 .topin{max-width:1240px;margin:0 auto;width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .top a{color:var(--ink);text-decoration:none;font-weight:600;letter-spacing:.01em}
@@ -200,6 +219,13 @@ body.story .storybar .sb-h{align-items:center}
  body.story .graphbox{grid-row:2;overflow:auto;display:block}
  .stepcard p{font-size:16px}
 }
+/* LIGHT PAGE, DARK MAP (trial 2026-12-09). The page takes the site's light palette; the graph box,
+   its tooltip and the full-screen / walkthrough stage keep the original dark one, because every
+   node and edge color in the graph was chosen against dark blue. */
+:root{color-scheme:light;--bg:#ffffff;--bg2:#f7f8fc;--line:#e2e4ea;--ink:#0f1117;--mute:#5c6078;--sky:#0369a1;--pink:#c0285a;--gold:#b45309}
+.graphbox,.tip,.stage.full,body.story .stage{color-scheme:dark;--bg:#0a2540;--bg2:#0f2f52;--line:#1f4470;--ink:#ffffff;--mute:#b4c7dd;--sky:#8fd3ff;--pink:#ff5c8a;--gold:#e8b04a;color:var(--ink)}
+.graphbox{background:#0f2f52;border-color:#1f4470}
+.tabs a[aria-current=page]{color:#fff}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -222,7 +248,13 @@ body.story .storybar .sb-h{align-items:center}
     <h1>China supply-chain map</h1>
     <p class="lede">Who owns whom, who supplies whom, and which companies appear on US government lists, taken from company filings, US government notices and published reports. Every line links to its source.</p>
     <!-- Kept at the top on purpose: the full "What this page is" moved below the map. -->
-    <p class="note">Published sources only. Semitrical adds no assessment, rating or advice. Not legal or export-compliance advice.</p>
+    <dl class="meta">
+     <div><dt>Updated</dt><dd id="upd-d"></dd></div>
+     <div><dt>US lists</dt><dd>Checked weekly</dd></div>
+     <div><dt>Sources</dt><dd>Published only</dd></div>
+     <div class="wide"><dt>Not advice</dt><dd>Semitrical adds no assessment, rating or advice. Not legal or export-compliance advice.</dd></div>
+     <div class="go"><a href="#chgbox" id="updgo">See what changed →</a></div>
+    </dl>
    </div>
   </div>
   <nav class="tabs" id="tabs" aria-label="Parts of the supply chain"></nav>
@@ -273,7 +305,7 @@ body.story .storybar .sb-h{align-items:center}
    <p>This page shows statements from published sources: company filings, US government notices, press and trade reports. Each one is linked to its source. <b>Semitrical adds no assessment, rating or advice.</b></p>
     <p>The set of companies is partial: <b id="n-co">0</b> companies so far. A company or link missing from this page means only that it is not in our set. This page is not legal or export-compliance advice.</p>
   </details>
-  <details>
+  <details id="chgbox">
    <summary><h2>Changes</h2></summary>
    <p class="note">What changed on this page, by date. Checked weekly against the US lists; companies are re-read when they file.</p><ol class="chg" id="changes"></ol>
   </details>
@@ -635,6 +667,10 @@ document.getElementById('changes').innerHTML = (KB.changes||[]).map(c =>
 document.getElementById('changes').addEventListener('click', ev => { const b = ev.target.closest('[data-go2]'); if (b) { location.hash = (byId[b.dataset.go2].segments||[])[0] + '/' + b.dataset.go2; document.getElementById('tabs').scrollIntoView({behavior:'smooth'}); } });
 document.getElementById('policy').innerHTML = [...KB.policy].sort((a,b) => b.date.localeCompare(a.date)).map(p =>
  `<li><time>${esc(new Date(p.date + 'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))}</time> · ${esc(p.who)}<b>${esc(p.title)}</b>${srcs(p.sources)}</li>`).join('');
+{ const last = (KB.changes||[]).map(c => c.date).sort().pop() || KB.built;
+  const d = new Date(last + 'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  document.getElementById('upd-d').innerHTML = `<i aria-hidden="true"></i>${esc(d)}`;
+  document.getElementById('updgo').addEventListener('click', ev => { ev.preventDefault(); const box = document.getElementById('chgbox'); box.open = true; box.scrollIntoView({behavior:'smooth', block:'start'}); }); }
 const facts = KB.nodes.reduce((a,n) => a + n.facts.length, 0);
 document.getElementById('foot').textContent = `Built ${KB.built}: ${KB.nodes.length} companies, ${KB.edges.length} links, ${facts} sourced statements. List entries come from the US Consolidated Screening List (Entity List, OFAC and others).`;
 // Stories: each step moves the map to one company; the panel on the right then shows that
