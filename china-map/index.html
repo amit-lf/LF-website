@@ -28,18 +28,19 @@ a{color:var(--sky)}
 /* The site's own header, copied from assets/css/semitrical.css and scoped to nav.site, because
    loading that stylesheet here would restyle the whole dark map page. Light bar, as on every
    other page. Not sticky: the story screen and full screen take over the viewport. */
-nav.site{display:flex;align-items:center;background:#fff;border-bottom:1px solid #e2e4ea;font-family:'DM Sans',system-ui,sans-serif;padding:16px max(48px,calc((100% - 1180px)/2))}
+nav.site{display:flex;align-items:center;background:#fff;border-bottom:1px solid #e2e4ea;font-family:'DM Sans',system-ui,sans-serif;padding:15px max(48px,calc((100% - 1180px)/2))}
 nav.site .logo{display:inline-flex;align-items:center;line-height:0}
-nav.site .logo img{display:block;height:34px;width:auto}
+nav.site .logo img{display:block;height:60px;width:auto}
 nav.site .nav-links{display:flex;align-items:center;gap:28px;margin-left:48px}
 nav.site .nav-links a{font-size:14px;color:#5c6078;text-decoration:none;font-weight:500;padding:6px 0}
 nav.site .nav-links a:hover{color:#0f1117}
 nav.site .nav-cta{margin-left:auto;padding:9px 22px;background:#0f1117;color:#fff;border-radius:6px;font-size:14px;font-weight:600;text-decoration:none}
 nav.site .nav-cta:hover{background:#2d3142}
 nav.site .nav-toggle{display:none}
+@media (max-width:420px){nav.site a.logo img{height:38px}}  /* a.logo: one step more specific, so the 820px block below cannot undo it */
 @media (max-width:820px){
  nav.site{flex-wrap:wrap;padding:12px 20px}
- nav.site .logo img{height:28px}
+ nav.site .logo img{height:46px}
  nav.site .nav-toggle{display:inline-flex;flex-direction:column;justify-content:center;gap:5px;order:3;margin-left:14px;width:40px;height:40px;padding:0 9px;background:transparent;border:1px solid #e2e4ea;border-radius:8px;cursor:pointer}
  nav.site .nav-toggle span{display:block;height:2px;width:100%;background:#2d3142;border-radius:2px;transition:transform .18s,opacity .18s}
  nav.site .nav-toggle.is-open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
