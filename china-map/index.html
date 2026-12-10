@@ -344,7 +344,10 @@ const cyBox = document.getElementById('cy');
 let seg = null, layerName = {}, segNodes = [], segEdges = [];
 
 const cy = cytoscape({
- container: cyBox, elements: [], minZoom:.2, maxZoom:2.5, wheelSensitivity:.2,
+ container: cyBox, elements: [], minZoom:.2, maxZoom:2.5,
+ // The view moves only when a button is pressed. Wheel zoom caught page scrolls, drag-pan and
+ // draggable dots shifted the map on a slipped click: users spent their time re-positioning it.
+ userZoomingEnabled:false, userPanningEnabled:false, autoungrabify:true, boxSelectionEnabled:false,
  style:[
   {selector:'node', style:{'background-color': e => fill[e.data('role')] || '#ffffff', 'border-width': e => e.data('role')==='cn_owned_offshore'?3:0, 'border-color':'#ff5c8a', width:26, height:26, label:'data(label)', color:'#ffffff', 'font-family':'DM Sans, sans-serif', 'font-size':13, 'text-valign':'bottom', 'text-margin-y':5, 'text-wrap':'wrap', 'text-max-width':100, 'text-outline-color':'#0f2f52', 'text-outline-width':3}},
   {selector:'node[role = "plant_in_cn"]', style:{'border-width':3, 'border-style':'dashed', 'border-color':'#ff5c8a'}},
@@ -400,7 +403,10 @@ function frameNarrow(eles){
  cy.zoom(1); cy.pan({x: cyBox.clientWidth / 2 - (bb.x1 + bb.w / 2), y: 30 - bb.y1});
  rescale();
 }
-function setTouch(){ const n = narrow(); cy.userPanningEnabled(!n); cy.userZoomingEnabled(!n); }
+// Dragging pans only after '+' has zoomed in (otherwise the zoomed-in edges are unreachable); 'Show all'
+// or choosing a company puts it back. Wheel zoom stays off everywhere.
+let zoomedIn = false;
+function setTouch(){ cy.userZoomingEnabled(false); cy.userPanningEnabled(!narrow() && zoomedIn); }
 function positions(W, H){
  const vertical = W < 600, pos = {};
  const cols = seg.layers.map(l => segNodes.filter(n => layerOf(n) === l.id)).filter(ns => ns.length);
@@ -505,7 +511,7 @@ function focus(id){
   // the box is short, so scroll it to put this step's company in the middle rather than the top.
   if (story) { const gb = cyBox.closest('.graphbox'); gb.scrollTop = Math.max(0, cyBox.offsetTop + n.renderedPosition().y - gb.clientHeight / 2); }
  }
- else cy.animate({fit:{eles:cy.nodes().not('.off'), padding:60}}, {duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 400, complete: rescale});
+ else { zoomedIn = false; setTouch(); cy.fit(cy.nodes().not('.off'), 60); rescale(); }   // instant: no sliding view
  const how = narrow() ? 'Top to bottom: suppliers’ suppliers → suppliers → owners → this company → subsidiaries → customers.'
   : 'Left to right: suppliers’ suppliers → suppliers → this company → customers. Owners above, subsidiaries below.';
  document.getElementById('sel').innerHTML = '<b>' + esc(byId[id].name) + '</b> <span>' + how + ' Dashed = from another tab. ' + (narrow() ? 'Tap' : 'Click') + ' any company to re-center.</span>';
@@ -597,9 +603,9 @@ keyBtn.addEventListener('click', () => showKey(true));
 document.getElementById('keyhide').addEventListener('click', () => showKey(false));
 document.getElementById('f-oth').addEventListener('change', ev => { showOther = ev.currentTarget.checked; applyFilt(); });
 const zoomBy = f => { cy.zoom({level: cy.zoom() * f, renderedPosition: {x: cyBox.clientWidth / 2, y: cyBox.clientHeight / 2}}); rescale(); };
-document.getElementById('zin').addEventListener('click', () => zoomBy(1.3));
+document.getElementById('zin').addEventListener('click', () => { zoomBy(1.3); zoomedIn = true; setTouch(); });
 document.getElementById('zout').addEventListener('click', () => zoomBy(1 / 1.3));
-document.getElementById('fit').addEventListener('click', () => { cy.remove('.ghost'); cy.elements().removeClass('off'); cy.nodes().removeClass('lab-l lab-r'); cy.nodes().unselect(); cy.edges().removeClass('e-sup e-cust e-own'); layoutAndFrame(); applyFilt(); document.getElementById('sel').innerHTML = esc(seg.name) + ': ' + segNodes.length + ' companies. Choose one to see its links.'; history.replaceState(null, '', '#' + seg.id); });
+document.getElementById('fit').addEventListener('click', () => { zoomedIn = false; setTouch(); cy.remove('.ghost'); cy.elements().removeClass('off'); cy.nodes().removeClass('lab-l lab-r'); cy.nodes().unselect(); cy.edges().removeClass('e-sup e-cust e-own'); layoutAndFrame(); applyFilt(); document.getElementById('sel').innerHTML = esc(seg.name) + ': ' + segNodes.length + ' companies. Choose one to see its links.'; history.replaceState(null, '', '#' + seg.id); });
 const stage = document.querySelector('.stage'), fullBtn = document.getElementById('full');
 function setFull(on){
  stage.classList.toggle('full', on); document.body.classList.toggle('noscroll', on);
