@@ -497,6 +497,26 @@ function chainView(id){
  cy.layout({name:'preset', positions: n => pos[n.id()] || n.position(), fit:false}).run();
  applyFilt();
 }
+// WHAT SOMEONE LOOKED AT. t.js records page views, button clicks and source links, but a company
+// picked on the graph is a canvas tap and a tab is an in-page #link, both of which it skips -- and
+// those are the useful part. Same endpoint and shape as t.js: anonymous (no visitor id), but a
+// tracked link's ?t= token rides along, so a link we sent says who. Our own opt-out cookie is
+// honored. Never awaited, never throws.
+const MT = (() => {
+ const tag = document.querySelector('script[src*="/t.js"]');
+ const api = (tag && tag.getAttribute('data-api')) || 'https://app.legalforensics.ai';
+ let tok; try { tok = new URLSearchParams(location.search).get('t') || undefined; } catch (e) {}
+ const off = () => { try { return document.cookie.split(';').some(c => c.trim() === 'lf_notrack=1'); } catch (e) { return false; } };
+ let last = '';
+ return (event, props) => { try {
+  if (off()) return;
+  const key = event + JSON.stringify(props); if (key === last) return; last = key;   // one pick, one row
+  fetch(api + '/api/track/event', {method:'POST', headers:{'Content-Type':'application/json'}, keepalive:true, mode:'cors',
+   body: JSON.stringify({event, token: tok, properties: {page:'/china-map/', anon:true, ...props}})}).catch(() => {});
+ } catch (e) {} };
+})();
+const pickT = (id, via, extra) => { const n = byId[id]; if (n) MT('supplier_selected', {company: n.name, id, tab: seg && seg.id, via, ...(extra||{})}); };
+
 function focus(id){
  cy.edges().removeClass('e-sup e-cust e-own');
  if (!id || !byId[id]) return;
@@ -518,7 +538,7 @@ function focus(id){
  history.replaceState(null, '', '#' + seg.id + '/' + id);
  dossier(id);
 }
-cy.on('tap', 'node', ev => focus(ev.target.id()));
+cy.on('tap', 'node', ev => { pickT(ev.target.id(), 'map'); focus(ev.target.id()); });
 const tipEl = document.createElement('div'); tipEl.className = 'tip'; cyBox.appendChild(tipEl);
 // Keep the tip inside the box: on a phone the box is about 350px wide and the tip up to 280px.
 const showTip = (ev, html, at) => { const p = at || ev.renderedPosition || (ev.target.isNode() ? ev.target.renderedPosition() : ev.target.renderedMidpoint());
@@ -620,7 +640,7 @@ function setFull(on){
 }
 fullBtn.addEventListener('click', () => setFull(!stage.classList.contains('full')));
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && stage.classList.contains('full')) setFull(false); });
-document.getElementById('pick').addEventListener('change', ev => { if (ev.target.value) focus(ev.target.value); });
+document.getElementById('pick').addEventListener('change', ev => { if (ev.target.value) { pickT(ev.target.value, 'list'); focus(ev.target.value); } });
 // Search covers every company on every tab (the dropdown lists only this tab). It suggests while
 // you type and moves the map only when a suggestion is picked or Enter is pressed; jumping on
 // each key sent people to whatever matched the first letter.
@@ -631,8 +651,9 @@ const qGo = exact => {
  const q = qIn.value.trim().toLowerCase(); qMsg.textContent = ''; if (!q) return;
  let m = KB.nodes.find(n => qLabel(n).toLowerCase() === q);
  if (!m && !exact) m = KB.nodes.find(n => [n.name, n.name_local, ...(n.aliases||[]), ...(n.tickers||[])].some(a => a && a.toLowerCase().includes(q)));
- if (m) { qIn.value = ''; qIn.blur(); jump(m.id); }
- else if (!exact) qMsg.textContent = `"${qIn.value.trim()}" is not in our set of ${KB.nodes.length} companies. That means only that we have not added it.`;
+ if (m) { pickT(m.id, 'search', {query: q.slice(0, 80)}); qIn.value = ''; qIn.blur(); jump(m.id); }
+ else if (!exact) { MT('cta_clicked', {label: 'Search: not found', control: 'search', query: q.slice(0, 80)}); }
+ if (!m && !exact) qMsg.textContent = `"${qIn.value.trim()}" is not in our set of ${KB.nodes.length} companies. That means only that we have not added it.`;
 };
 qIn.addEventListener('input', () => { qMsg.textContent = ''; qGo(true); });
 qIn.addEventListener('keydown', ev => { if (ev.key === 'Enter') qGo(false); });
@@ -643,6 +664,7 @@ function render(){
  const [sid, cid] = location.hash.slice(1).split('/');
  const next = KB.segments.find(s => s.id === sid) || KB.segments[0];
  if (!seg || seg.id !== next.id) {
+  if (seg) MT('variant_switched', {tab: next.id, label: next.name, control: 'tab'});   // not the first draw
   seg = next;
   document.querySelectorAll('#tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.seg === seg.id ? 'page' : 'false'));
   layerName = Object.fromEntries(seg.layers.map(l => [l.id, l.name]));
@@ -670,7 +692,7 @@ window.addEventListener('hashchange', render);
 
 document.getElementById('changes').innerHTML = (KB.changes||[]).map(c =>
  `<li><time>${esc(new Date(c.date + 'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))}</time><ul>${c.items.slice(0, 12).map(x => `<li>${x.company && byId[x.company] ? `<button class="qa" data-go2="${esc(x.company)}">${esc(short(byId[x.company]))}</button>: ` : ''}${esc(x.text)}</li>`).join('')}${c.items.length > 12 ? `<li>and ${c.items.length - 12} more</li>` : ''}</ul></li>`).join('') || '<li class="note">No changes recorded yet.</li>';
-document.getElementById('changes').addEventListener('click', ev => { const b = ev.target.closest('[data-go2]'); if (b) { location.hash = (byId[b.dataset.go2].segments||[])[0] + '/' + b.dataset.go2; document.getElementById('tabs').scrollIntoView({behavior:'smooth'}); } });
+document.getElementById('changes').addEventListener('click', ev => { const b = ev.target.closest('[data-go2]'); if (b) { pickT(b.dataset.go2, 'changes'); location.hash = (byId[b.dataset.go2].segments||[])[0] + '/' + b.dataset.go2; document.getElementById('tabs').scrollIntoView({behavior:'smooth'}); } });
 document.getElementById('policy').innerHTML = [...KB.policy].sort((a,b) => b.date.localeCompare(a.date)).map(p =>
  `<li><time>${esc(new Date(p.date + 'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))}</time> · ${esc(p.who)}<b>${esc(p.title)}</b>${srcs(p.sources)}</li>`).join('');
 { const last = (KB.changes||[]).map(c => c.date).sort().pop() || KB.built;
