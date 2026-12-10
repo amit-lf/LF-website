@@ -36,6 +36,21 @@ h2{font-weight:600;font-size:22px;line-height:1.2;margin:0 0 14px}
 .head{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start;margin-bottom:18px}
 .about{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:16px 18px;font-size:14px;line-height:1.5;color:var(--mute)}
 .about h2{font-size:16px;color:var(--ink);margin:0 0 8px}
+.head.one{grid-template-columns:minmax(0,1fr)}
+.head.one .note{margin:0}
+/* Four collapsible blocks between the map and the footer, closed by default. */
+.more details{border-top:1px solid var(--line);padding:4px 0}
+.more details:last-child{border-bottom:1px solid var(--line)}
+.more summary{cursor:pointer;display:flex;align-items:baseline;gap:8px;padding:12px 0;list-style:none}
+.more summary::-webkit-details-marker{display:none}
+.more summary::before{content:"▸";color:var(--sky);width:1em;transition:transform .15s}
+.more details[open] summary::before{transform:rotate(90deg)}
+.more summary h2{margin:0;font-size:19px}
+.more details>*:not(summary){margin-left:1.5em}
+.more details[open]{padding-bottom:16px}
+.about summary{cursor:pointer;color:var(--mute);list-style-position:outside}
+.about summary b{color:var(--ink);font-weight:600}
+.about details[open] summary{margin-bottom:8px}
 .about p{margin:0 0 8px}.about p:last-child{margin:0}.about b{color:var(--ink);font-weight:600}
 .tip{position:absolute;display:none;z-index:5;max-width:280px;background:#0a2540;border:1px solid var(--sky);border-radius:6px;padding:8px 10px;font-size:13px;line-height:1.4;pointer-events:none;color:#fff}
 .selbar{padding:12px 14px;border-bottom:1px solid var(--line);font-size:17px;color:var(--ink);background:color-mix(in srgb,var(--sky) 12%,transparent);border-radius:10px 10px 0 0}.selbar b{font-weight:700}.selbar span{display:block;font-size:13px;color:var(--mute)}
@@ -53,6 +68,21 @@ h2{font-weight:600;font-size:22px;line-height:1.2;margin:0 0 14px}
 .chip[aria-pressed=true]{color:var(--bg);background:var(--sky);border-color:var(--sky)}
 .chip:focus-visible,.tools input:focus-visible,.qa:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #cy{flex:1;min-height:620px;position:relative}
+.cywrap{position:relative;flex:1;display:flex;flex-direction:column}
+/* Controls strip above the graph and key strip below it: neither covers the network, which is
+   fitted to the space between them and re-fitted when the key opens or closes. */
+.mapctl{display:flex;justify-content:flex-end;gap:6px;padding:10px 10px 0}
+.mapctl button{font:inherit;font-size:13px;min-width:36px;min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 85%,transparent);color:var(--mute);cursor:pointer}
+.mapctl button:hover{color:var(--ink);border-color:var(--sky)}
+.mapctl button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.legend .oth{display:inline-flex;align-items:center;gap:6px;color:var(--ink);cursor:pointer}
+.legend .oth input{accent-color:var(--sky);width:16px;height:16px;margin:0}
+body.story .mapctl{display:none}
+/* The key opens over the map's lower-left corner from the Key button; closed by default. */
+.cywrap .legend{margin:0 10px 10px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;align-items:center}
+.keyhide{font:inherit;font-size:12.5px;margin-left:auto;background:none;border:1px solid var(--line);border-radius:6px;color:var(--mute);padding:4px 10px;cursor:pointer;order:99}
+.cywrap .legend[hidden]{display:none}
+.mapctl button[aria-expanded=true]{color:var(--ink);border-color:var(--sky)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--mute);background:color-mix(in srgb,var(--bg) 40%,transparent)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px}
 .legend em{display:inline-block;width:22px;border-top:2px solid var(--pink);vertical-align:4px;margin-right:6px;font-style:normal}
@@ -98,17 +128,15 @@ footer{font-size:13px;color:var(--mute)}
 .stage.full #cy{min-height:0}
 /* Just the map: the company panel, selection bar, legend and every tool but the exit button are
    hidden; the exit button floats in the top-right corner over the map. */
-.stage.full .dossier,.stage.full .selbar,.stage.full .legend,.stage.full .tools>:not(#full){display:none}
-.stage.full .tools{position:fixed;top:20px;right:20px;z-index:51;padding:0;border:0}
+.stage.full .dossier,.stage.full .selbar,.stage.full .tools{display:none}
+
 body.noscroll{overflow:hidden}
 /* Phone: the chain is stacked top to bottom at full label size and the box grows to fit it (height
    set from JS), so the page scrolls instead of the graph shrinking until labels pile up. Pinch and
    drag are off there, so the zoom buttons would do nothing useful. */
 @media(max-width:640px){#cy{min-height:320px;flex:none}#zin,#zout{display:none}.stage.full .graphbox{height:auto}}
 /* Stories: a guided walk through one tab. Text comes from data/stories, checked at build. */
-.stories{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
-.stories .note{margin-right:4px}
-.stories .chip{color:var(--gold);border-color:var(--gold)}
+.tools .chip.go{color:#081d33;background:var(--gold);border-color:var(--gold);font-weight:600}
 .storybar{border:1px solid var(--gold);border-radius:10px;padding:14px 16px;margin:0 0 16px;background:color-mix(in srgb,var(--gold) 8%,var(--bg2))}
 .storybar .sb-h{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
 .storybar .sb-h b{color:var(--gold)}
@@ -131,18 +159,14 @@ body.story .dossier,body.story .selbar,body.story .tools,body.story .legend{disp
 <div class="top"><a href="/">Semitrical</a><a class="cta" href="/three-suppliers.html">Name your three suppliers</a></div>
 <section class="band">
  <div class="wrap">
-  <div class="head">
+  <div class="head one">
    <div>
     <h1>China supply-chain map</h1>
     <p class="lede">Who owns whom, who supplies whom, and which companies appear on US government lists, taken from company filings, US government notices and published reports. Every line links to its source.</p>
+    <!-- Kept at the top on purpose: the full "What this page is" moved below the map. -->
+    <p class="note">Published sources only. Semitrical adds no assessment, rating or advice. Not legal or export-compliance advice.</p>
    </div>
-   <aside class="about" aria-label="What this page is">
-    <h2>What this page is</h2>
-    <p>This page shows statements from published sources: company filings, US government notices, press and trade reports. Each one is linked to its source. <b>Semitrical adds no assessment, rating or advice.</b></p>
-    <p>The set of companies is partial: <b id="n-co">0</b> companies so far. A company or link missing from this page means only that it is not in our set. This page is not legal or export-compliance advice.</p>
-   </aside>
   </div>
-  <div class="stories" id="stories" hidden></div>
   <nav class="tabs" id="tabs" aria-label="Parts of the supply chain"></nav>
   <div class="storybar" id="storybar" role="region" aria-live="polite" aria-label="Walkthrough" hidden></div>
   <div class="stage">
@@ -150,41 +174,58 @@ body.story .dossier,body.story .selbar,body.story .tools,body.story .legend{disp
     <div class="selbar" id="sel">Choose a company, or search for one.</div>
     <div class="tools">
      <select id="pick" aria-label="Choose a company" class="pick"></select>
-     <input id="q" type="search" placeholder="Search for a company or ticker" aria-label="Search for a company">
+     <button class="chip go" id="walk" hidden>Walk through →</button>
+     <input id="q" type="search" list="qlist" placeholder="Find any company on any tab (name or ticker)" aria-label="Find any company on any tab">
+     <datalist id="qlist"></datalist>
      <span id="qmsg" class="note" role="status"></span>
-     <button class="chip" id="f-oth" aria-pressed="true">Show links from other published sources</button>
-     <button class="chip" id="zin" aria-label="Zoom in">Zoom +</button>
-     <button class="chip" id="zout" aria-label="Zoom out">Zoom −</button>
-     <button class="chip" id="fit">Show all companies</button>
-     <button class="chip" id="full" aria-pressed="false">Full screen</button>
     </div>
-    <div class="legend">
-     <span><i style="background:#ff5c8a"></i>Headquartered in mainland China</span>
-     <span><i style="background:#0a2540;border:2px solid #ff5c8a"></i>Outside China, Chinese owner</span>
-     <span><i style="background:#b23a5e"></i>State investment fund</span>
-     <span><i style="background:#ffffff"></i>Headquartered outside China</span>
-     <span><i style="background:#0a2540;border:2px dashed #ff5c8a"></i>Plant in China, non-Chinese owner</span>
-     <span><i style="background:#0f2f52;border:3px solid #e8b04a"></i>Has entries on a US government list</span>
-     <span><em></em>Supplies</span>
-     <span><em style="border-top:2px dashed #8fd3ff"></em>Owns</span>
-     <span>Faded line = other published source (not a filing or government notice) · Dotted = past link</span>
+    <div class="cywrap">
+     <div class="mapctl">
+      <button id="zin" aria-label="Zoom in" title="Zoom in">+</button>
+      <button id="zout" aria-label="Zoom out" title="Zoom out">−</button>
+      <button id="fit" title="Show all companies on this tab">Show all</button>
+      <button id="keybtn" aria-expanded="true" aria-controls="key" hidden>Key</button>
+      <button id="full" aria-pressed="false">Full screen</button>
+     </div>
+     <div id="cy" role="img" aria-label="Graph of ownership and supply links between the companies in this tab"></div>
+     <div class="legend" id="key">
+      <span><i style="background:#ff5c8a"></i>Headquartered in mainland China</span>
+      <span><i style="background:#0a2540;border:2px solid #ff5c8a"></i>Outside China, Chinese owner</span>
+      <span><i style="background:#b23a5e"></i>State investment fund</span>
+      <span><i style="background:#ffffff"></i>Headquartered outside China</span>
+      <span><i style="background:#0a2540;border:2px dashed #ff5c8a"></i>Plant in China, non-Chinese owner</span>
+      <span><i style="background:#0f2f52;border:3px solid #e8b04a"></i>Has entries on a US government list</span>
+      <span><em></em>Supplies</span>
+      <span><em style="border-top:2px dashed #8fd3ff"></em>Owns</span>
+      <span>Faded line = other published source (not a filing or government notice) · Dotted = past link</span>
+      <button class="keyhide" id="keyhide">Hide key</button>
+      <label class="oth"><input type="checkbox" id="f-oth" checked> Show links from other published sources</label>
+     </div>
     </div>
-    <div id="cy" role="img" aria-label="Graph of ownership and supply links between the companies in this tab"></div>
    </div>
    <aside class="dossier" id="dossier" aria-live="polite"></aside>
   </div>
  </div>
 </section>
-<section class="band strip2">
- <div class="wrap cols">
-  <div><h2>Changes</h2><p class="note">What changed on this page, by date. Checked weekly against the US lists; companies are re-read when they file.</p><ol class="chg" id="changes"></ol></div>
-  <div><h2>Market-share figures, as published</h2><div id="shares"></div></div>
- </div>
-</section>
-<section class="band">
- <div class="wrap">
-  <h2>Government actions</h2>
-  <ul class="pol" id="policy"></ul>
+<section class="band strip2" aria-label="About this page">
+ <div class="wrap more">
+  <details>
+   <summary><h2>What this page is</h2></summary>
+   <p>This page shows statements from published sources: company filings, US government notices, press and trade reports. Each one is linked to its source. <b>Semitrical adds no assessment, rating or advice.</b></p>
+    <p>The set of companies is partial: <b id="n-co">0</b> companies so far. A company or link missing from this page means only that it is not in our set. This page is not legal or export-compliance advice.</p>
+  </details>
+  <details>
+   <summary><h2>Changes</h2></summary>
+   <p class="note">What changed on this page, by date. Checked weekly against the US lists; companies are re-read when they file.</p><ol class="chg" id="changes"></ol>
+  </details>
+  <details>
+   <summary><h2>Market-share figures, as published</h2><span class="note"> for the tab in view</span></summary>
+   <div id="shares"></div>
+  </details>
+  <details>
+   <summary><h2>Government actions</h2></summary>
+   <ul class="pol" id="policy"></ul>
+  </details>
  </div>
 </section>
 <footer class="band strip2"><div class="wrap">
@@ -366,7 +407,7 @@ function focus(id){
  chainView(id);
  const n = cy.getElementById(id);
  n.connectedEdges().forEach(e => { const d = e.data(); e.addClass(d.type === 'owns' ? 'e-own' : (d.target === id ? 'e-sup' : 'e-cust')); });
- cy.nodes().unselect(); n.select(); document.getElementById('pick').value = id;
+ cy.nodes().unselect(); n.select(); document.getElementById('pick').value = id; storyRow(id);
  if (narrow()) frameNarrow(cy.nodes().not('.off'));
  else cy.animate({fit:{eles:cy.nodes().not('.off'), padding:60}}, {duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 400, complete: rescale});
  const how = narrow() ? 'Top to bottom: suppliers’ suppliers → suppliers → owners → this company → subsidiaries → customers.'
@@ -416,7 +457,6 @@ function dossier(id){
  el.innerHTML = `<h3>${esc(n.name)}</h3>
   <p class="sub">${esc(n.name_local||'')} ${n.tickers && n.tickers.length ? '· ' + esc(n.tickers.join(', ')) : ''} · ${esc(CTRY[n.country]||n.country)} · ${esc(layerName[layerOf(n)] || '')}</p>
   ${lists ? `<h4>Entries on the US Consolidated Screening List</h4>${lists}<p class="note">Entries as the US government lists them, matched to this company by name and checked by hand${n.screened ? ' (' + esc(n.screened) + ')' : ''}.</p>` : ''}
-  ${rels.length ? `<p><button class="chip walk" data-walk="${esc(id)}">Walk through ${esc(short(n))} →</button></p>` : ''}
   ${rels.length ? `<h4>Ownership and supply links</h4><ul>${rels.map(relTxt).join('')}</ul>` : ''}
   ${n.facts.length ? `<h4>From the sources</h4><ul>${n.facts.map(f => `<li>${badge(f.type, f.past)}${esc(f.text)} <span class="note">(${esc(f.as_of)})</span> ${srcs(f.sources)}</li>`).join('')}</ul>` : ''}
   <p class="note">Sources last read ${esc(n.last_reviewed)}.</p>
@@ -432,7 +472,6 @@ function dossier(id){
   </div>`;
 }
 document.getElementById('dossier').addEventListener('click', ev => {
- const w = ev.target.closest('[data-walk]'); if (w) { startStory(autoStory(w.dataset.walk)); return; }
  const b = ev.target.closest('[data-go]'); if (!b) return;
  const id = b.dataset.go;
  if ((byId[id].segments||[]).includes(seg.id)) focus(id); else jump(id);
@@ -452,7 +491,15 @@ document.getElementById('dossier').addEventListener('submit', ev => {
 
 let showOther = true;
 const applyFilt = () => cy.edges().forEach(e => e.style('display', !showOther && e.data('stype') === 'other' ? 'none' : 'element'));
-document.getElementById('f-oth').addEventListener('click', ev => { showOther = !showOther; ev.currentTarget.setAttribute('aria-pressed', showOther); applyFilt(); });
+const keyEl = document.getElementById('key'), keyBtn = document.getElementById('keybtn');
+function showKey(on){
+ keyEl.hidden = !on; keyBtn.hidden = on; keyBtn.setAttribute('aria-expanded', on);
+ // The graph box changed height: re-fit the network to the new space.
+ setTimeout(() => { cy.stop(true, true); cy.resize(); const sel = cy.nodes(':selected'); if (sel.length) focus(sel[0].id()); else { layoutAndFrame(); applyFilt(); } }, 30);
+}
+keyBtn.addEventListener('click', () => showKey(true));
+document.getElementById('keyhide').addEventListener('click', () => showKey(false));
+document.getElementById('f-oth').addEventListener('change', ev => { showOther = ev.currentTarget.checked; applyFilt(); });
 const zoomBy = f => { cy.zoom({level: cy.zoom() * f, renderedPosition: {x: cyBox.clientWidth / 2, y: cyBox.clientHeight / 2}}); rescale(); };
 document.getElementById('zin').addEventListener('click', () => zoomBy(1.3));
 document.getElementById('zout').addEventListener('click', () => zoomBy(1 / 1.3));
@@ -472,14 +519,21 @@ function setFull(on){
 fullBtn.addEventListener('click', () => setFull(!stage.classList.contains('full')));
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && stage.classList.contains('full')) setFull(false); });
 document.getElementById('pick').addEventListener('change', ev => { if (ev.target.value) focus(ev.target.value); });
-document.getElementById('q').addEventListener('input', ev => {
- const q = ev.target.value.trim().toLowerCase(), msg = document.getElementById('qmsg');
- if (!q) { msg.textContent = ''; return; }
- const m = KB.nodes.find(n => [n.name, n.name_local, ...(n.aliases||[]), ...(n.tickers||[])].some(a => a && a.toLowerCase().includes(q)));
- if (!m) { msg.textContent = q.length > 2 ? `"${ev.target.value.trim()}" is not in our set of ${KB.nodes.length} companies. That means only that we have not added it.` : ''; return; }
- msg.textContent = '';
- focus(m.id);
-});
+// Search covers every company on every tab (the dropdown lists only this tab). It suggests while
+// you type and moves the map only when a suggestion is picked or Enter is pressed; jumping on
+// each key sent people to whatever matched the first letter.
+const qIn = document.getElementById('q'), qMsg = document.getElementById('qmsg');
+const qLabel = n => `${n.name}${n.tickers && n.tickers.length ? ' (' + n.tickers[0] + ')' : ''}`;
+document.getElementById('qlist').innerHTML = [...KB.nodes].sort((a,b) => a.name.localeCompare(b.name)).map(n => `<option value="${esc(qLabel(n))}"></option>`).join('');
+const qGo = exact => {
+ const q = qIn.value.trim().toLowerCase(); qMsg.textContent = ''; if (!q) return;
+ let m = KB.nodes.find(n => qLabel(n).toLowerCase() === q);
+ if (!m && !exact) m = KB.nodes.find(n => [n.name, n.name_local, ...(n.aliases||[]), ...(n.tickers||[])].some(a => a && a.toLowerCase().includes(q)));
+ if (m) { qIn.value = ''; qIn.blur(); jump(m.id); }
+ else if (!exact) qMsg.textContent = `"${qIn.value.trim()}" is not in our set of ${KB.nodes.length} companies. That means only that we have not added it.`;
+};
+qIn.addEventListener('input', () => { qMsg.textContent = ''; qGo(true); });
+qIn.addEventListener('keydown', ev => { if (ev.key === 'Enter') qGo(false); });
 
 document.getElementById('n-co').textContent = KB.nodes.length;
 document.getElementById('tabs').innerHTML = KB.segments.map(s => `<a href="#${esc(s.id)}" data-seg="${esc(s.id)}">${esc(s.name)}</a>`).join('');
@@ -493,7 +547,7 @@ function render(){
   segNodes = KB.nodes.filter(n => (n.segments||[]).includes(seg.id));
   const ids = new Set(segNodes.map(n => n.id));
   segEdges = KB.edges.filter(e => ids.has(e.source) && ids.has(e.target));
-  document.getElementById('fit').textContent = `Show all ${segNodes.length} companies`;
+  document.getElementById('fit').title = `Show all ${segNodes.length} companies on this tab`;
   cy.elements().remove();
   cy.add([
    ...segNodes.map(n => ({data:{id:n.id, label:short(n), role:n.role, flag: listed(n) ? 1 : 0}})),
@@ -539,31 +593,6 @@ function storyScreen(on){
 }
 window.addEventListener('resize', () => { if (story) document.body.style.setProperty('--sbh', sbar.offsetHeight + 'px'); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && story) endStory(); });
-// A walkthrough made on the fly for any company. It adds no sentences of its own: each step is the
-// link line the map already shows (verb, company, the link's own detail, source type), so it says
-// nothing the map does not. Order: China sites it owns and their co-owners, its owners, Chinese
-// suppliers, other suppliers, customers. Companies from other tabs stay as steps but the graph
-// stays centred here, so the walk never jumps tabs.
-const STEP_CAP = 15;
-function autoStory(id){
- const n = byId[id], here = new Set(segNodes.map(x => x.id)), cn = o => o.country === 'CN' || /^cn_|plant_in_cn/.test(o.role || '');
- const line = (e, from) => { const other = e.source === from ? e.target : e.source;
-  const verb = e.type === 'owns' ? (e.source === from ? 'owns' : 'is owned by') : (e.source === from ? 'supplies' : 'is supplied by');
-  return { node: here.has(other) ? other : id, text: `${short(byId[from])} ${verb} ${byId[other].name}. ${e.detail || ''} (${TYPE[e.stype] || ''}${e.past ? ', past link' : ''})` }; };
- const E = KB.edges.filter(e => e.source === id || e.target === id), steps = [];
- const owned = E.filter(e => e.type === 'owns' && e.source === id).sort((a, b) => cn(byId[b.target]) - cn(byId[a.target]));
- owned.forEach(e => { steps.push(line(e, id));
-  KB.edges.filter(x => x.type === 'owns' && x.target === e.target && x.source !== id).forEach(x => steps.push(line(x, x.target))); });
- E.filter(e => e.type === 'owns' && e.target === id).forEach(e => steps.push(line(e, id)));
- const sup = E.filter(e => e.type !== 'owns' && e.target === id);
- sup.filter(e => cn(byId[e.source])).forEach(e => steps.push(line(e, id)));
- sup.filter(e => !cn(byId[e.source])).forEach(e => steps.push(line(e, id)));
- E.filter(e => e.type !== 'owns' && e.source === id).forEach(e => steps.push(line(e, id)));
- const more = steps.length - STEP_CAP, list = steps.slice(0, STEP_CAP);
- list.unshift({ node: id, text: `Start with ${n.name}. Each step is one link shown on this map. Close the walkthrough to see each source.` });
- if (more > 0) list.push({ node: id, text: `${more} more links for ${short(n)} are on the map. Close the walkthrough to see them all with their sources.` });
- return { title: `Walk through ${short(n)}`, tab: seg.id, steps: list };
-}
 function startStory(s){ story = s; si = 0; showStep(); }
 function endStory(){ story = null; sbar.hidden = true; sbar.innerHTML = ''; storyScreen(false); document.getElementById('tabs').scrollIntoView({block:'start'}); }
 sbar.addEventListener('click', ev => {
@@ -572,12 +601,20 @@ sbar.addEventListener('click', ev => {
  else if (id === 'sb-next') { if (si < story.steps.length - 1) { si++; showStep(); } else endStory(); }
  else if (id === 'sb-x') endStory();
 });
-if (STORIES.length) {
- const box = document.getElementById('stories');
- box.innerHTML = '<span class="note">Walk through an example:</span>' + STORIES.map((s, i) => `<button class="chip" data-story="${i}">${esc(s.title)} →</button>`).join('');
- box.hidden = false;
- box.addEventListener('click', ev => { const b = ev.target.closest('[data-story]'); if (!b) return; story = STORIES[+b.dataset.story]; si = 0; showStep(); sbar.scrollIntoView({behavior:'smooth', block:'start'}); });
+// The button beside the dropdown appears only for a company with a written story. A walk generated
+// from the link lines was tried and removed (2026-12-09): it repeated the source panel one line at a
+// time and added clicks, not meaning. Add stories in data/stories as they are found.
+const walkBtn = document.getElementById('walk');
+function storyRow(id){
+ const n = byId[id]; if (!n) return;
+ const own = STORIES.findIndex(s => s.tab === seg.id && s.steps[0].node === id);
+ walkBtn.dataset.id = id; walkBtn.dataset.story = own;
+ walkBtn.hidden = own < 0;
 }
+walkBtn.addEventListener('click', () => {
+ const own = +walkBtn.dataset.story;
+ if (own >= 0) startStory(STORIES[own]);
+});
 render();
 }
 </script>
