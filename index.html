@@ -149,9 +149,9 @@
      misleading line on this page. -->
 <section class="section" id="platform">
   <p class="section-label">What the platform does</p>
-  <h2>Four layers of procurement intelligence.</h2>
+  <h2>Procurement intelligence, read from the filings.</h2>
   <p class="section-sub">
-    Four readings on every supplier we cover, each moving when that supplier files its results
+    Readings on every supplier we cover, each moving when that supplier files its results
     &mdash; four times a year. Today they reach you as a written report per supplier rather than
     a login: nothing for your IT to approve, and something you can forward to whoever needs it.
   </p>
@@ -191,8 +191,68 @@
         happened since the filing it is built on &mdash; not only the filing.
       </p>
     </article>
+    <article class="case">
+      <p class="case-kind">05</p>
+      <h3>By segment</h3>
+      <p>
+        Each analog and power supplier&rsquo;s reported segments, rated from filed revenue and
+        margin against the same quarter a year earlier: where demand is strong, steady or slower,
+        and what to ask for on those parts.
+      </p>
+    </article>
+    <article class="case">
+      <p class="case-kind">06</p>
+      <h3>Price-letter check</h3>
+      <p>
+        Send us a supplier&rsquo;s price-increase letter. We check each reason it gives against
+        that supplier&rsquo;s own filings and earnings calls, and say which ones the figures show
+        and which they do not.
+      </p>
+    </article>
   </div>
 </section>
+
+<!-- Suppliers we cover. FILLED FROM THE API ROSTER, never typed here: a supplier we add appears
+     without editing this page (Amit: "nothing is to be hardcoded"). If the call fails the section
+     stays hidden, rather than showing an empty list that reads as no coverage. -->
+<section class="section alt" id="coverage" hidden>
+  <div class="inner">
+    <p class="section-label">Suppliers we cover</p>
+    <h2>The suppliers we read, quarter by quarter.</h2>
+    <p class="section-sub" id="cov-note"></p>
+    <div class="markets-grid" id="cov-groups"></div>
+    <div class="hero-actions" style="margin-top:22px">
+      <a class="btn-secondary" href="choose-suppliers.html">Pick the ones you buy from</a>
+    </div>
+  </div>
+</section>
+<style>
+#coverage .cov-list { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+#coverage .cov-list span { font-size:12.5px; color:var(--ink-2); border:1px solid var(--rule); border-radius:999px; padding:3px 10px; background:var(--white); }
+</style>
+<script>
+(function () {
+  var GROUPS = [{ key: 'analog', name: 'Analog and power' }, { key: 'memory', name: 'Memory and storage' }];
+  fetch('https://api.semitrical.ai/api/public/hub', { headers: { Accept: 'application/json' } })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (d) {
+      var roster = (d && d.roster) || [], box = document.getElementById('cov-groups');
+      if (!roster.length) return;
+      GROUPS.forEach(function (g) {
+        var items = roster.filter(function (r) { return r.category === g.key; });
+        if (!items.length) return;
+        var card = document.createElement('div'); card.className = 'market-card';
+        var h = document.createElement('h3'); h.textContent = g.name + ' (' + items.length + ')'; card.appendChild(h);
+        var list = document.createElement('div'); list.className = 'cov-list';
+        items.forEach(function (r) { var c = document.createElement('span'); c.textContent = r.name; list.appendChild(c); });
+        card.appendChild(list); box.appendChild(card);
+      });
+      if (d.coverage_note) document.getElementById('cov-note').textContent = d.coverage_note;
+      document.getElementById('coverage').hidden = false;
+    })
+    .catch(function (e) { if (window.console) console.error('coverage:', e); });
+})();
+</script>
 
 <!-- Published China links: a data-only example linked to the full map at /china-map/.
      DATA ONLY, like the page it links to: say what the sources show, never what it means for the
