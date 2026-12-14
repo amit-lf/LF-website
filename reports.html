@@ -84,78 +84,35 @@
 <section class="section">
   <h2>Shorter pieces</h2>
   <p class="section-sub">One finding at a time, published as we work. Free to read, no account.</p>
-  <div class="posts">
-    <a class="post" href="https://www.linkedin.com/feed/update/urn:li:activity:7533559443045847040/">
-      <p class="post-meta"><span class="post-date">1 December 2026</span>LinkedIn &middot; Semitrical &middot; with slides</p>
-      <h3>ST&rsquo;s price letter says 2026 costs went up. Its own numbers tell a different story.</h3>
-      <p>
-        ST told buyers that raw material, transport and labor costs mean higher prices from
-        1 January 2027. Its own results over the same four quarters point the other way: unused
-        capacity charges fell 74%, from $88m to $23m, and gross margin rose from 33.8% to 37.3%,
-        which ST credits to fuller fabs and mix, not price. Semitrical&rsquo;s utilization index
-        for ST rose from about 60 to 84. Ask which inputs went up and by how much of your
-        parts&rsquo; cost, and tie any increase to those inputs with a review date.
-      </p>
-    </a>
-    <a class="post" href="https://www.linkedin.com/feed/update/urn:li:activity:7529483893893324800/">
-      <p class="post-meta"><span class="post-date">20 November 2026</span>LinkedIn &middot; Semitrical</p>
-      <h3>Forecasts lagged NAND&rsquo;s surge all year. Now they&rsquo;re calling the decline.</h3>
-      <p>
-        On 19 November TrendForce forecast NAND contract prices down 0&ndash;5% in 1Q27 and cut
-        its 4Q26 call from +15&ndash;20% to +8&ndash;13%. On the way up, its first forecast for
-        each quarter missed the final figure by 8 to 52 points, and Kioxia&rsquo;s 3&ndash;4%
-        guidance on 30 October came three weeks before the cut. If the forecasts understated the
-        rise, a 0&ndash;5% decline may understate the fall: don&rsquo;t lock in today&rsquo;s
-        prices for several years, and push for quarterly re-pricing tied to the market.
-      </p>
-    </a>
-    <a class="post" href="https://www.linkedin.com/feed/update/urn:li:activity:7528404872375967745/">
-      <p class="post-meta"><span class="post-date">17 November 2026</span>LinkedIn &middot; Semitrical</p>
-      <h3>A US judge lets a DRAM supply-collusion class action against Samsung, SK hynix and Micron go ahead</h3>
-      <p>
-        Nothing is proven yet, but the court pointed to moves it found hard to explain: long-term
-        deals locking up HBM supply, all three winding down DDR4 in the same window in 2025,
-        Micron closing Crucial, and no one adding conventional DRAM even after it out-earned HBM.
-        DDR4 8Gb contract prices went from $1.35 to $24 between January 2025 and July 2026. It
-        won&rsquo;t change 2027 pricing, but the &ldquo;it&rsquo;s the market&rdquo; explanation
-        buyers have been given is now under examination.
-      </p>
-    </a>
-    <a class="post" href="https://www.linkedin.com/feed/update/urn:li:activity:7525892453606977536/">
-      <p class="post-meta"><span class="post-date">10 November 2026</span>LinkedIn &middot; Semitrical</p>
-      <h3>Should you sign a multi&#8209;year NAND contract?</h3>
-      <p>
-        Phison says about 70% of its 2027 NAND supply is already locked, and Kioxia says 2027 is
-        sold out with 2028 more than half committed. Yet Kioxia&rsquo;s own pricing disclosures
-        show increases slowing sharply &mdash; from more than doubling in early 2026 to a guided
-        3&ndash;4% blended rise next quarter, against TrendForce&rsquo;s 15&ndash;20% for the same
-        period. Micron&rsquo;s new agreements carry floor prices set at &ldquo;a gross margin well
-        above any prior peak&rdquo;, and a floor protects the seller on the way down. Separate
-        supply from price: commit volume for 2027, set price year by year.
-      </p>
-    </a>
-    <a class="post" href="https://www.linkedin.com/feed/update/urn:li:activity:7524073887442276352/">
-      <p class="post-meta"><span class="post-date">5 November 2026</span>LinkedIn &middot; Semitrical</p>
-      <h3>Is the memory upcycle cannibalizing itself?</h3>
-      <p>
-        Kioxia posted &yen;2.48tn revenue at 80% operating margins, then guided next quarter
-        flat with only &ldquo;very moderate&rdquo; ASP increases. Data centres are now half of
-        flash bit shipments against 30% a year ago, so enterprise SSD pricing holds while
-        consumer units fall away on BOM cost. Forecasts put blended NAND contract prices up
-        15&ndash;20% for Q4-26; Kioxia expects 3&ndash;4%. Which number applies depends on
-        which segment you buy in.
-      </p>
-    </a>
-    <a class="post" href="https://www.linkedin.com/feed/update/urn:li:activity:7523422472503816193/">
-      <p class="post-meta"><span class="post-date">3 November 2026</span>LinkedIn &middot; Sreeram</p>
-      <h3>How accurate were DRAM contract-price forecasts during this super-cycle?</h3>
-      <p>
-        TrendForce&rsquo;s own quarterly forecasts against what TrendForce later reported: out by
-        20 to 40 points four quarters running, every one in the same direction. Written from years
-        of negotiating memory pricing at Micron.
-      </p>
-    </a>
-  </div>
+  <!-- FILLED FROM THE API (/api/public/posts), never typed here: posts are added on the app's
+       admin page "Shorter pieces" (Amit, 14 Dec 2026). If the call fails we say so and link the
+       LinkedIn page, rather than show an empty list. -->
+  <div class="posts" id="posts"></div>
+  <script>
+  (function () {
+    var box = document.getElementById('posts');
+    function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+    function day(iso) { var d = new Date(iso + 'T00:00:00'); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); }
+    fetch('https://api.semitrical.ai/api/public/posts', { headers: { Accept: 'application/json' } })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) {
+        (d.posts || []).forEach(function (p) {
+          var a = el('a', 'post'); a.href = p.url;
+          var meta = el('p', 'post-meta');
+          meta.appendChild(el('span', 'post-date', day(p.published_on)));
+          meta.appendChild(document.createTextNode([p.channel, p.author, p.note].filter(Boolean).join(' \u00b7 ')));
+          a.appendChild(meta); a.appendChild(el('h3', null, p.title)); a.appendChild(el('p', null, p.summary));
+          box.appendChild(a);
+        });
+      })
+      .catch(function (e) {
+        var p = el('p', 'section-sub', 'We could not load the list just now. Every piece is on our LinkedIn page: ');
+        var l = el('a', null, 'linkedin.com/company/semitrical-ai'); l.href = 'https://www.linkedin.com/company/semitrical-ai';
+        p.appendChild(l); box.appendChild(p);
+        if (window.console) console.error('posts:', e);
+      });
+  })();
+  </script>
 
   <div class="report-ask">
     <h3>A read on the suppliers you buy from</h3>
