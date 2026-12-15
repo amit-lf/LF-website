@@ -1,3 +1,8 @@
+/* LIGHT ONLY (Amit, 14 Dec 2026). Phones that force dark mode (Samsung Internet, Chrome's auto-dark)
+   turned the white header black and dimmed the logo, so the navy "Semi" vanished and only the gold
+   "trical" showed. The site has no dark design, so it opts out; each page also carries the meta tag. */
+:root { color-scheme: only light; }
+
 /* Semitrical — site styles.
  *
  * Design system is Sreeram's (2026-08-26): light ground, ink text, one gold accent, DM Sans
